@@ -37,20 +37,23 @@ enum LeaveStatus {
 }
 
 model User {
-  id         String   @id @default(uuid())
-  email      String   @unique
-  password   String
-  role       UserRole
-  isVerified Boolean  @default(false)
+  id                String   @id @default(uuid())
+  email             String   @unique
+  password          String
+  role              UserRole
+  isVerified        Boolean  @default(false)
+  mustChangePassword Boolean @default(true) // Force password change on first login
+  createdBy         String?  // Admin who created this user
 
   employee  Employee?
+  otps      Otp[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 }
 
 model Employee {
   id           String @id @default(uuid())
-  employeeCode String @unique
+  employeeCode String @unique // Format: OIJODO20220001
   userId       String @unique
   user         User   @relation(fields: [userId], references: [id])
 
@@ -60,9 +63,43 @@ model Employee {
   address      String?
   profileImage String?
 
-  jobTitle   String
-  department String
-  joinDate   DateTime
+  jobTitle      String
+  department    String
+  joinDate      DateTime
+  joinYear      Int      // Year of joining for ID generation
+  serialNumber  Int      // Serial number for that year
+
+  // Private Info
+  dateOfBirth      DateTime?
+  residingAddress  String?
+  nationality      String?
+  personalEmail    String?
+  gender           String?
+  maritalStatus    String?
+
+  // Security Info
+  accountNumber    String?
+  bankName         String?
+  ifscCode         String?
+  panNo            String?
+  uanNo            String?
+
+  // Resume Info
+  about            String?
+  skills           String[] // Array of skills
+  jobLove          String?
+  interests        String?
+
+  // Salary Info
+  monthlyWage      Float?
+  yearlyWage       Float?
+  workingDaysPerWeek Int?
+  breakTimeHours   Float?
+
+  // Additional fields
+  company          String?
+  manager          String?
+  location         String?
 
   payroll    Payroll?
   attendance Attendance[]
@@ -70,6 +107,8 @@ model Employee {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@unique([joinYear, serialNumber]) // Ensure unique serial per year
 }
 
 model Attendance {
@@ -111,9 +150,40 @@ model Payroll {
   employee   Employee @relation(fields: [employeeId], references: [id])
 
   baseSalary Float
-  allowances Float
-  deductions Float
+  allowances Float?
+  deductions Float?
   netSalary  Float
 
+  // Salary Components
+  basicSalary           Float?
+  houseRentAllowance    Float?
+  standardAllowance     Float?
+  performanceBonus      Float?
+  leaveTravelAllowance  Float?
+  fixedAllowance        Float?
+
+  // PF Contribution
+  pfEmployee            Float? // Percentage
+  pfEmployer            Float? // Percentage
+  pfEmployeeAmount      Float?
+  pfEmployerAmount      Float?
+
+  // Tax Deductions
+  professionalTax       Float?
+
   updatedAt DateTime @updatedAt
+}
+
+model Otp {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, code])
 }

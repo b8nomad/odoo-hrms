@@ -10,6 +10,6 @@ export class Response<T = any> {
   }
 }
 
-export function ok<T>(data?: T, message = 'ok') {
-  return new Response({ message, data })
+export function ok<T>(res: any, data?: T, message = 'ok') {
+  return res.json(new Response({ message, data }))
 }
